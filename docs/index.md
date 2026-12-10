@@ -29,7 +29,7 @@ Here you could expand on what each of these endpoints do.
 | **ArgoCD app**       | https://argocd.gabrieleweka.dev/applications/ts |
 | **Grafana dashboard** (per-app metrics) | https://grafana.gabrieleweka.dev/d/app-ts-dev |
 | **SonarQube project** (code quality) | https://sonar.gabrieleweka.dev/dashboard?id=ts |
-| **Docker image** | `eweka/ts:<commit-sha>` (public on Docker Hub) |
+| **Docker image** | `marcsson/ts:<commit-sha>` (public on Docker Hub) |
 
 ---
 

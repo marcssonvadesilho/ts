@@ -1,5 +1,8 @@
 name: ts-cicd
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
@@ -8,25 +11,6 @@ on:
       - main
 
 jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: SonarQube scan
-        uses: sonarsource/sonarqube-scan-action@v6
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: https://sonar.gabrieleweka.dev
-        with:
-          args: >
-            -Dsonar.projectKey=ts
-            -Dsonar.projectName=ts
-            -Dsonar.sources=src
-            -Dsonar.python.version=3
-
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -62,27 +46,35 @@ jobs:
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      -
-        name: Build and push
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
           push: true
-          tags: eweka/ts:${{ env.COMMIT_ID }}
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/ts:${{ env.COMMIT_ID }}
 
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@0.35.0
         with:
-          image-ref: eweka/ts:${{ env.COMMIT_ID }}
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/ts:${{ env.COMMIT_ID }}
           severity: CRITICAL,HIGH
           exit-code: '0'
           ignore-unfixed: true
 
   cd:
     needs: ci
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Modify values file
         shell: bash
@@ -107,57 +99,3 @@ jobs:
         with:
           message: "Updates values.yaml with commit ${{ needs.ci.outputs.commit_id }}"
           pull: '--rebase --autostash'
-          push: 'origin HEAD:main --force-with-lease'
-
-      - name: install argocd
-        shell: bash
-        run: |
-          ARCH=$(uname -m)
-          if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-            FILE=argocd-linux-arm64
-          else
-            FILE=argocd-linux-amd64
-          fi
-
-          rm -f argocd
-          sudo rm -f /usr/local/bin/argocd
-
-          curl -fSL -o argocd "https://github.com/argoproj/argo-cd/releases/latest/download/${FILE}"
-          chmod +x argocd
-          sudo mv argocd /usr/local/bin/argocd
-
-          /usr/local/bin/argocd version --client
-
-      - name: argocd login
-        shell: bash
-        run: |
-          argocd login argocd-server.argocd \
-            --insecure  \
-            --grpc-web \
-            --username admin \
-            --password  ${{ secrets.ARGOCD_PASSWORD }}
-
-      - name: Ensure argocd repo and app
-        shell: bash
-        run: |
-
-          # Connects the argocd repo
-          repo="https://github.com/marcssonvadesilho/ts.git"
-          argocd repo list | grep -q $repo || argocd repo add $repo
-
-          # Creates the argocd app
-          argocd app get ts || argocd app create ts \
-            --repo $repo \
-            --path charts/ts \
-            --dest-namespace dev \
-            --dest-server https://kubernetes.default.svc \
-            --values values-dev.yaml \
-            --revision main \
-            --sync-policy manual \
-            --sync-option CreateNamespace=true
-
-      - name: Argocd app sync
-        shell: bash
-        run: |
-          argocd app sync ts
-          argocd app wait ts --timeout 180

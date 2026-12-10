@@ -53,6 +53,7 @@ def health():
 def images_frontend(filename):
     return send_from_directory('templates/img', filename)
 
+# The container serves HTTP on the chart's default port (5000).
 if __name__ == '__main__':
 
     app.run(host="0.0.0.0")
