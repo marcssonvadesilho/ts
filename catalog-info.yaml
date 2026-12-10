@@ -1,0 +1,33 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ts
+  description: Python app that displays time - named ts
+  annotations:
+    github.com/project-slug: marcssonvadesilho/ts
+    backstage.io/techdocs-ref: dir:.
+    sonarqube.org/project-key: ts
+    argocd/app-name: ts
+    grafana/dashboard-selector: "app-ts-dev"
+    grafana/alert-label-selector: "namespace=dev"
+    grafana/dashboard-url: "https://grafana.gabrieleweka.dev/d/app-ts-dev"
+  links:
+    - url: https://ts-dev.gabrieleweka.dev
+      title: Live app
+      icon: web
+    - url: https://argocd.gabrieleweka.dev/applications/ts
+      title: ArgoCD app
+      icon: rocket
+    - url: https://grafana.gabrieleweka.dev/d/app-ts-dev
+      title: Grafana dashboard
+      icon: dashboard
+    - url: https://sonar.gabrieleweka.dev/dashboard?id=ts
+      title: SonarQube
+      icon: bug-report
+    - url: http://prometheus.gabrieleweka.dev/graph
+      title: Prometheus
+      icon: timer
+spec:
+  type: service
+  owner: development
+  lifecycle: experimental
